@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/shop_mock.db
+data/media/
+*.log
+.DS_Store
+.pytest_cache/

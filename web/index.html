@@ -1,0 +1,228 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopBot Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=cart-panel-v1" />
+</head>
+<body data-channel="whatsapp">
+  <div class="fx-grid" aria-hidden="true"></div>
+  <div class="fx-glow" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <p class="brand-kicker">CPaaS AGENT SERVICE</p>
+        <h1>SHOPBOT</h1>
+        <p class="brand-sub">Three real channel skins · WhatsApp · SMS · spoken Call AI</p>
+      </div>
+      <div class="top-actions">
+        <div class="status-pill" id="aiPill">AI · …</div>
+        <button class="btn cart-btn" id="btnCart" type="button" title="Open cart">
+          Cart <span class="cart-badge" id="cartBadge" hidden>0</span>
+        </button>
+        <a class="btn ghost" href="/ops">Ops</a>
+        <button class="btn" id="btnReset" type="button">New session</button>
+      </div>
+    </header>
+
+    <div id="llmBanner" class="llm-banner"></div>
+
+    <div class="workspace">
+      <nav class="channel-nav" aria-label="Channels">
+        <p class="nav-label">Channels</p>
+        <button class="channel-card active" data-channel="whatsapp" type="button">
+          <span class="ch-icon wa" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 1.67c4.52 0 8.24 3.72 8.24 8.24 0 4.52-3.72 8.24-8.24 8.24-1.45 0-2.84-.37-4.06-1.08l-.29-.17-3.12.82.83-3.04-.19-.31a8.2 8.2 0 0 1-1.26-4.46c0-4.52 3.72-8.24 8.09-8.24zM8.8 7.57c-.17 0-.44.06-.67.31-.23.26-.87.85-.87 2.07 0 1.22.89 2.39 1.01 2.56.12.17 1.76 2.8 4.33 3.81 2.12.84 2.55.67 3.01.63.46-.04 1.49-.61 1.7-1.2.21-.59.21-1.09.15-1.2-.06-.11-.23-.17-.48-.3-.25-.13-1.49-.73-1.72-.82-.23-.08-.4-.13-.56.13-.17.26-.64.82-.78.99-.14.17-.29.19-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.26-.02-.4.11-.53.12-.12.26-.31.39-.46.13-.15.17-.26.26-.43.08-.17.04-.32-.02-.45-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.41-.56-.42z"/></svg>
+          </span>
+          <span class="ch-copy">
+            <strong>WhatsApp</strong>
+            <small>Green chat · photos · rich media</small>
+          </span>
+        </button>
+        <button class="channel-card" data-channel="sms" type="button">
+          <span class="ch-icon sms" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12zM7 9h10v2H7V9zm0-3h10v2H7V6zm0 6h7v2H7v-2z"/></svg>
+          </span>
+          <span class="ch-copy">
+            <strong>SMS</strong>
+            <small>iMessage-style · text only</small>
+          </span>
+        </button>
+        <button class="channel-card" data-channel="voice" type="button">
+          <span class="ch-icon call" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6.62 10.79a15.15 15.15 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.4 21 3 13.6 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>
+          </span>
+          <span class="ch-copy">
+            <strong>Call</strong>
+            <small>Live voice · AI speaks aloud</small>
+          </span>
+        </button>
+
+        <div class="nav-controls">
+          <label>Store
+            <select id="shopSelect"></select>
+          </label>
+          <label>Customer
+            <select id="phoneSelect"></select>
+          </label>
+          <label>Session
+            <input id="sessionId" readonly />
+          </label>
+        </div>
+      </nav>
+
+      <section class="stage-main">
+        <div class="stage-banner" id="stageBanner">
+          <span class="stage-dot" id="stageDot"></span>
+          <div>
+            <strong id="stageTitle">WhatsApp Business</strong>
+            <p id="stageDesc">Dark teal chat · photo attach · product cards</p>
+          </div>
+        </div>
+
+        <div class="device-frame" id="channelPanel" data-channel="whatsapp">
+          <div class="device-head" id="deviceHead">
+            <div class="head-left">
+              <div class="avatar" id="headAvatar">SB</div>
+              <div>
+                <div class="head-title" id="headTitle">ShopBot</div>
+                <div class="head-sub" id="headSub">online</div>
+              </div>
+            </div>
+            <div class="head-right" id="headMeta">WhatsApp Business</div>
+          </div>
+
+          <div class="chat" id="chat" aria-live="polite"></div>
+
+          <div class="call-theater" id="voiceBox">
+            <div class="call-bg" aria-hidden="true"></div>
+            <div class="call-orb" id="voicePulse" aria-hidden="true">
+              <svg class="call-orb-svg" viewBox="0 0 240 240" width="240" height="240" role="img">
+                <defs>
+                  <linearGradient id="orbFill" x1="32" y1="28" x2="208" y2="212" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="#5dffd0"/>
+                    <stop offset="0.55" stop-color="#2ec4ff"/>
+                    <stop offset="1" stop-color="#1a7cff"/>
+                  </linearGradient>
+                  <radialGradient id="orbSheen" cx="38%" cy="32%" r="62%">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".42"/>
+                    <stop offset="0.45" stop-color="#fff" stop-opacity=".08"/>
+                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                  </radialGradient>
+                  <filter id="orbGlow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="12" result="blur"/>
+                    <feColorMatrix in="blur" type="matrix"
+                      values="0 0 0 0 0.24
+                              0 0 0 0 1
+                              0 0 0 0 0.75
+                              0 0 0 0.55 0"/>
+                  </filter>
+                </defs>
+                <circle class="orb-pulse orb-pulse-a" cx="120" cy="120" r="96" fill="none" stroke="rgba(61,255,192,.55)" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+                <circle class="orb-pulse orb-pulse-b" cx="120" cy="120" r="96" fill="none" stroke="rgba(255,159,10,.4)" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+                <circle class="orb-halo" cx="120" cy="120" r="78" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                <circle cx="120" cy="120" r="56" fill="#3dffc0" filter="url(#orbGlow)" opacity="0.9"/>
+                <circle class="orb-core" cx="120" cy="120" r="56" fill="url(#orbFill)"/>
+                <circle cx="120" cy="120" r="56" fill="url(#orbSheen)"/>
+                <circle cx="120" cy="120" r="55.25" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+              </svg>
+              <span class="call-avatar-label">AI</span>
+            </div>
+            <h2 class="call-name">ShopBot</h2>
+            <p class="call-status" id="voiceStatus">Ready — start the call for live spoken conversation</p>
+            <div class="call-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="call-actions">
+              <button class="call-btn end" id="btnCallEnd" type="button" title="End call">End</button>
+              <button class="call-btn go" id="btnCallStart" type="button" title="Start call">Start</button>
+              <button class="call-btn mic" id="btnListen" type="button" title="Push to talk">Mic</button>
+              <button class="call-btn mic" id="btnMuteCustomer" type="button" title="Mute your mic">Mute me</button>
+              <button class="call-btn mic" id="btnMuteHuman" type="button" title="Mute incoming voice">Mute human</button>
+            </div>
+            <label class="call-lang">
+              Speak / listen
+              <select id="callLangSelect">
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+                <option value="arabizi">Arabizi</option>
+              </select>
+            </label>
+            <p class="call-tip">Allow mic. Line stays open. If you speak Arabic or Arabizi, ShopBot answers with an Arabic voice. Pick العربية / Arabizi for best recognition, or English for English.</p>
+          </div>
+
+          <div class="composer" id="textComposer">
+            <div class="attach-row" id="attachRow">
+              <label class="attach">
+                <input type="file" id="fileInput" accept="image/*" multiple hidden />
+                <span>+ Photo</span>
+              </label>
+              <span class="attach-hint" id="fileHint">Photos on WhatsApp only</span>
+              <button class="btn ghost report-btn" id="btnReport" type="button" title="Report a problem">Report a problem</button>
+            </div>
+            <p class="agent-banner hint" id="agentBanner" hidden>A human agent is handling this from Ops — AI is muted. Keep messaging here; replies from Ops appear in this thread.</p>
+            <div class="composer-row">
+              <textarea id="textInput" placeholder="Message…" rows="2"></textarea>
+              <button class="send-btn" id="btnSend" type="button">Send</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="intel">
+        <div class="intel-card cart-panel" id="cartPanel">
+          <div class="cart-panel-head">
+            <h2>Cart</h2>
+            <span class="cart-total" id="cartTotal">$0</span>
+          </div>
+          <p class="hint">Say “add Pulse Court Sneaker to cart”, “show my cart”, or “remove the tee from cart”.</p>
+          <div class="cart-items" id="cartItems">
+            <p class="hint empty-cart">Cart is empty.</p>
+          </div>
+        </div>
+        <div class="intel-card">
+          <h2>Live telemetry</h2>
+          <div class="kv">
+            <div><span>Version</span><span id="ver">—</span></div>
+            <div><span>AI</span><span id="llmLabel">—</span></div>
+            <div><span>Trace</span><span id="trace">—</span></div>
+            <div><span>Channel</span><span id="chanLabel">whatsapp</span></div>
+            <div><span>Language</span><span id="langLabel">en</span></div>
+            <div><span>Tasks</span><span id="tasks">—</span></div>
+            <div><span>Mode</span><span id="modeLabel">AI</span></div>
+          </div>
+        </div>
+        <div class="intel-card">
+          <h2>Try prompts</h2>
+          <p class="hint">Starters only — type freely. Channel skins stay faithful.</p>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="intel-card">
+          <h2>History (PII redacted)</h2>
+          <p class="hint">Full thread for review — phones, emails, cards, names shown as pills.</p>
+          <button class="btn ghost" id="btnLoadHistory" type="button">Refresh redacted history</button>
+          <div class="history-redacted" id="historyRedacted"></div>
+        </div>
+        <div class="intel-card channel-legend">
+          <h2>Active skin</h2>
+          <ul class="rules" id="channelRules">
+            <li>WhatsApp · green chat surface · media in/out</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script src="/static/app.js?v=call-voice-lock-v1"></script>
+</body>
+</html>
+
+
+
+
+
+

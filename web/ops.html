@@ -1,0 +1,1273 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopBot Ops</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=ops-call-stay-v3" />
+  <style>
+    .history-redacted {
+      max-height: 320px; overflow: auto; display: grid; gap: 8px; font-size: 12px; line-height: 1.4;
+    }
+    .history-redacted .hist-row {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03);
+    }
+    .history-redacted .hist-role {
+      font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 4px;
+    }
+    .pii-pill {
+      display: inline-block; padding: 1px 7px; margin: 0 2px; border-radius: 999px; font-size: 10px; font-weight: 700;
+      letter-spacing: .04em; background: rgba(255, 99, 132, 0.2); border: 1px solid rgba(255, 99, 132, 0.45); color: #ffb3c1;
+    }
+    .needs-human {
+      display: none;
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,159,10,.45);
+      background: linear-gradient(135deg, rgba(255,159,10,.16), rgba(255,59,48,.08));
+      box-shadow: 0 10px 28px rgba(0,0,0,.22);
+    }
+    .needs-human.show { display: block; }
+    .needs-human strong { color: #ffd28a; font-family: var(--display); letter-spacing: .04em; }
+    .needs-human p { margin: 6px 0 0; color: var(--muted); line-height: 1.45; }
+    .handoff-cards { display: grid; gap: 14px; margin-top: 12px; }
+    .handoff-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(255,255,255,.03);
+    }
+    .handoff-card.voice { border-color: rgba(255,159,10,.35); }
+    .handoff-card.chat { border-color: rgba(61,255,192,.28); }
+    .handoff-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+    .handoff-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase;
+      border: 1px solid var(--line); color: var(--text);
+    }
+    .pill.wa { background: rgba(0,168,132,.18); border-color: rgba(0,168,132,.4); }
+    .pill.sms { background: rgba(10,132,255,.16); border-color: rgba(10,132,255,.4); }
+    .pill.call { background: rgba(255,159,10,.16); border-color: rgba(255,159,10,.45); color: #ffd28a; }
+    .brief-grid { display: grid; gap: 8px; margin: 12px 0; }
+    /* Author display:grid must not beat the hidden attribute after resolve/clear */
+    .brief-grid[hidden],
+    .live-compose[hidden],
+    [hidden] { display: none !important; }
+    .brief-grid div {
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(0,0,0,.22); border: 1px solid var(--line);
+      font-size: 13px; line-height: 1.45;
+    }
+    .brief-grid span.label {
+      display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--muted); font-weight: 700; margin-bottom: 4px;
+    }
+    .brief-list { display: grid; gap: 6px; }
+    .brief-bullet {
+      position: relative;
+      padding-left: 12px;
+      color: var(--text);
+    }
+    .brief-bullet::before {
+      content: "";
+      position: absolute;
+      left: 0; top: .55em;
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(61,255,192,.75);
+    }
+    .agent-compose { display: grid; gap: 8px; margin-top: 10px; }
+    .agent-compose textarea {
+      width: 100%; min-height: 72px; resize: vertical;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: #0d1420; color: var(--text); padding: 10px 12px; font: inherit;
+    }
+    .agent-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .handoff-card .hint { margin: 0; }
+    .handoff-card.active-live { border-color: rgba(61,255,192,.55); box-shadow: 0 0 0 1px rgba(61,255,192,.25); }
+    .live-desk {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+      border: 1px solid rgba(61,255,192,.28);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(61,255,192,.04);
+    }
+    .live-desk-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+    .live-thread {
+      max-height: 360px; overflow: auto; display: grid; gap: 8px;
+      padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: #0a1018;
+      min-height: 180px;
+    }
+    .live-bubble {
+      max-width: 92%; padding: 8px 10px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+      border: 1px solid var(--line);
+    }
+    .live-bubble.user { justify-self: end; background: rgba(0,168,132,.22); }
+    .live-bubble.bot { justify-self: start; background: rgba(255,255,255,.05); }
+    .live-bubble.agent { justify-self: start; background: rgba(255,159,10,.18); border-color: rgba(255,159,10,.4); }
+    .live-bubble.system { justify-self: center; background: transparent; opacity: .75; font-size: 12px; border: 0; }
+    .live-bubble .who { display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:3px; }
+    .live-compose { display: grid; gap: 8px; }
+    .live-compose textarea {
+      width: 100%; min-height: 70px; resize: vertical; border-radius: 10px; border: 1px solid var(--line);
+      background: #0d1420; color: var(--text); padding: 10px 12px; font: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="fx-grid" aria-hidden="true"></div>
+  <div class="fx-glow" aria-hidden="true"></div>
+  <div class="app">
+    <header class="hero">
+      <div>
+        <p class="brand-kicker">OPERATIONS</p>
+        <h1>OPS DESKTOP</h1>
+        <p class="lede">Reply to customers from Ops — WhatsApp, SMS, and Call handoffs use the same reply desk. Nothing is wiped either way.</p>
+      </div>
+      <div class="top-actions">
+        <label class="ops-shop">Shop
+          <select id="shopSelect"></select>
+        </label>
+        <label class="ops-shop">Handoffs
+          <select id="statusSelect">
+            <option value="open">Open</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </label>
+        <a class="btn ghost" href="/" id="opsConsoleLink">Console</a>
+        <button class="btn" id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+    <p class="hint" id="liveHint">Live · …</p>
+
+    <div id="needsHuman" class="needs-human" role="status" aria-live="polite">
+      <strong id="needsHumanTitle">Customer needs a human</strong>
+      <p id="needsHumanBody"></p>
+    </div>
+
+    <div class="ops-grid">
+      <section class="card">
+        <h2>Metrics</h2>
+        <div class="kv" id="metrics"></div>
+      </section>
+      <section class="card">
+        <h2>Versions</h2>
+        <div id="versions"></div>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>Open returns <span id="returnCount" class="hint"></span></h2>
+        <p class="hint">Confirm when the carrier/shop receives the parcel — that unlocks the customer refund.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Order</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Reason</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="returns"></tbody>
+        </table>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>Handoffs <span id="handoffCount" class="hint"></span></h2>
+        <p class="hint">For Call handoffs, click <strong>Join call in Ops</strong> first, then reply here. New handoffs do not replace the one you are working on.</p>
+        <div class="handoff-cards" id="handoffCards"></div>
+
+        <div class="live-desk" id="liveDesk">
+          <div class="live-desk-head">
+            <div>
+              <strong id="liveDeskTitle">Reply to customer</strong>
+              <p class="hint" id="liveDeskMeta">No handoff selected. Click <em>Select for reply</em> on the ticket you want.</p>
+            </div>
+            <div class="agent-actions">
+              <button class="btn ghost" type="button" id="btnClearLive" hidden>Clear selection</button>
+              <button class="btn ghost" type="button" id="btnOpenCustomerView" disabled>Open customer view</button>
+              <button class="btn ghost" type="button" id="btnResolveLive" disabled>Mark resolved</button>
+            </div>
+          </div>
+          <div class="brief-grid" id="liveBrief" hidden>
+            <div><span class="label">What they want</span><div class="brief-list" id="liveWant">—</div></div>
+            <div><span class="label">Already done</span><div class="brief-list" id="liveDone">—</div></div>
+          </div>
+          <div class="live-thread" id="liveThread"><p class="hint" style="margin:auto;">Select a handoff above to load that customer’s thread here.</p></div>
+          <div class="live-compose" id="liveCompose" hidden>
+            <textarea id="liveInput" placeholder="Type as the human agent — sends into the selected WhatsApp, SMS, or Call thread…"></textarea>
+            <div class="agent-actions">
+              <button class="btn" type="button" id="btnLiveSend">Send to customer</button>
+              <button class="btn ghost" type="button" id="btnVoiceStart">Talk in Ops</button>
+              <button class="btn ghost" type="button" id="btnVoiceStop" disabled>Stop</button>
+              <button class="btn ghost" type="button" id="btnHumanMute">Mute human</button>
+              <button class="btn ghost" type="button" id="btnCustomerMute" hidden>Mute customer</button>
+              <span class="hint" id="liveSendHint">Only the handoff you selected is loaded here. Call replies are spoken to the customer.</span>
+            </div>
+          </div>
+        </div>
+
+        <pre class="trace" id="handoffBrief" style="margin-top:12px; max-height:220px;"></pre>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>Session history <span class="hint">(PII pill-redacted)</span></h2>
+        <p class="hint">Review any chat — phones, emails, cards, and names are replaced with pills.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <select id="historySession" style="min-width:280px;"></select>
+          <button class="btn" type="button" id="btnHistoryLoad">Load redacted history</button>
+        </div>
+        <div id="historyView" class="history-redacted"></div>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>Outbound SMS <span id="smsCount" class="hint"></span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>To</th>
+              <th>Order</th>
+              <th>Status</th>
+              <th>Body</th>
+            </tr>
+          </thead>
+          <tbody id="smsRows"></tbody>
+        </table>
+      </section>
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>Recent traces</h2>
+        <pre class="trace" id="traces"></pre>
+      </section>
+    </div>
+  </div>
+  <script>
+    const OPS_SELECTED_KEY = "shopbot_ops_selected_handoff_v1";
+    const LAST_ACTIVE_KEY = "shopbot_last_active_v1";
+    const SESSION_MAP_KEY = "shopbot_session_map_v1";
+
+    const state = {
+      shopId: "aura",
+      status: "open",
+      timer: null,
+      liveHandoffId: null,
+      liveSessionId: null,
+      liveChannel: null,
+      liveSeen: new Set(),
+      livePoll: null,
+      liveRec: null,
+      liveRecOn: false,
+      liveMediaRecorder: null,
+      liveMediaStream: null,
+      liveAudioChunks: [],
+      liveVoiceBlobQueue: [],
+      liveVoiceSending: false,
+      liveVoiceTimer: null,
+      liveVoiceStopping: false,
+      incomingVoiceQueue: [],
+      incomingVoicePlaying: false,
+      incomingVoiceEl: null,
+      humanMuted: false,
+      customerMuted: false,
+      lastVoiceSent: "",
+      lastVoiceSentAt: 0,
+      voiceSendBusy: false,
+    };
+
+    function sessionMapKey(shopId, phone, channel) {
+      return `${shopId || "aura"}|${phone || ""}|${channel || "whatsapp"}`;
+    }
+
+    function persistConsoleSession({ sessionId, channel, phone, shopId, handoffId }) {
+      if (!sessionId) return;
+      const shop = shopId || state.shopId;
+      const ch = (channel === "call" ? "voice" : channel) || "whatsapp";
+      const active = { sessionId, shopId: shop, phone: phone || "", channel: ch, handoffId: handoffId || null };
+      try {
+        localStorage.setItem(LAST_ACTIVE_KEY, JSON.stringify(active));
+        const map = JSON.parse(localStorage.getItem(SESSION_MAP_KEY) || "{}") || {};
+        map[sessionMapKey(shop, phone || "", ch)] = { ...active, updatedAt: Date.now() };
+        localStorage.setItem(SESSION_MAP_KEY, JSON.stringify(map));
+      } catch (_) {}
+      updateConsoleLink(active);
+    }
+
+    function persistOpsSelection(sel) {
+      try {
+        if (!sel) localStorage.removeItem(OPS_SELECTED_KEY);
+        else localStorage.setItem(OPS_SELECTED_KEY, JSON.stringify(sel));
+      } catch (_) {}
+    }
+
+    function readOpsSelection() {
+      try {
+        return JSON.parse(localStorage.getItem(OPS_SELECTED_KEY) || "null");
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function updateConsoleLink(active) {
+      const a = document.getElementById("opsConsoleLink");
+      if (!a) return;
+      const src = active || (() => {
+        try { return JSON.parse(localStorage.getItem(LAST_ACTIVE_KEY) || "null"); } catch (_) { return null; }
+      })();
+      if (!src?.sessionId) {
+        a.href = "/?keep_history=1";
+        return;
+      }
+      const q = new URLSearchParams({
+        keep_history: "1",
+        resume: "1",
+        session_id: src.sessionId,
+        channel: src.channel || "whatsapp",
+        shop_id: src.shopId || state.shopId || "aura",
+      });
+      if (src.phone) q.set("phone", src.phone);
+      if (src.handoffId) q.set("handoff", String(src.handoffId));
+      a.href = "/?" + q.toString();
+    }
+    updateConsoleLink();
+
+    async function api(path, opts = {}) {
+      const headers = { "X-Shop-Id": state.shopId, ...(opts.headers || {}) };
+      if (opts.body) headers["Content-Type"] = "application/json";
+      const res = await fetch(`/api${path}`, { ...opts, headers });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function channelOf(h) {
+      const p = h.payload || {};
+      let ch = String(p.channel || "").toLowerCase();
+      if (!ch && h.summary) {
+        const m = String(h.summary).match(/Channel:\s*([a-zA-Z_]+)/i);
+        if (m) ch = m[1].toLowerCase();
+      }
+      if (ch === "call") ch = "voice";
+      return ch || "whatsapp";
+    }
+
+    function isVoice(ch) {
+      return ch === "voice" || ch === "call";
+    }
+
+    function channelPill(ch) {
+      if (ch === "sms") return `<span class="pill sms">SMS</span>`;
+      if (isVoice(ch)) return `<span class="pill call">Call</span>`;
+      return `<span class="pill wa">WhatsApp</span>`;
+    }
+
+    function wantItems(h) {
+      const p = h.payload || {};
+      if (Array.isArray(p.customer_want_items) && p.customer_want_items.length) return p.customer_want_items;
+      const raw = p.customer_want || p.trigger_text || (h.summary || "").split("\n").find(l => l.startsWith("What they want:"))?.replace("What they want:", "").trim() || h.reason || "";
+      return String(raw).split(/\s*·\s*/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function doneItems(h) {
+      const p = h.payload || {};
+      if (Array.isArray(p.already_done_items) && p.already_done_items.length) return p.already_done_items;
+      const raw = p.already_done || (h.summary || "").split("\n").find(l => l.startsWith("Already done:"))?.replace("Already done:", "").trim() || "";
+      return String(raw).split(/\s*·\s*/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function wantOf(h) {
+      const items = wantItems(h);
+      return items.length ? items.join(" · ") : "—";
+    }
+
+    function doneOf(h) {
+      const items = doneItems(h);
+      return items.length ? items.join(" · ") : "—";
+    }
+
+    function bulletsHtml(items) {
+      if (!items.length) return "—";
+      return items.map(i => `<div class="brief-bullet">${esc(i)}</div>`).join("");
+    }
+
+    async function loadShops() {
+      const data = await api("/shops");
+      const sel = document.getElementById("shopSelect");
+      sel.innerHTML = (data.shops || []).map(s =>
+        `<option value="${esc(s.shop_id)}">${esc(s.name || s.shop_id)}</option>`
+      ).join("");
+      if (![...sel.options].some(o => o.value === state.shopId)) state.shopId = sel.value;
+      sel.value = state.shopId;
+    }
+
+    function renderNeedsHuman(rows) {
+      const box = document.getElementById("needsHuman");
+      const open = state.status === "open" ? rows : [];
+      if (!open.length) {
+        box.classList.remove("show");
+        return;
+      }
+      const top = open[0];
+      const ch = channelOf(top);
+      const name = (top.payload || {}).customer?.name || "Customer";
+      const action = isVoice(ch) ? "Join the call" : "Send a message on " + (ch === "sms" ? "SMS" : "WhatsApp");
+      document.getElementById("needsHumanTitle").textContent =
+        open.length === 1
+          ? `${name} needs a human · ${ch}`
+          : `${open.length} customers need a human`;
+      document.getElementById("needsHumanBody").textContent =
+        `Want: ${wantOf(top)} · Done: ${doneOf(top)} · Next: ${action}. Full briefing below — chat history is kept.`;
+      box.classList.add("show");
+    }
+
+    function renderHandoffCards(rows) {
+      const wrap = document.getElementById("handoffCards");
+      if (!rows.length) {
+        wrap.innerHTML = `<p class="hint">No ${state.status} handoffs</p>`;
+        return;
+      }
+      wrap.innerHTML = rows.map(h => {
+        const p = h.payload || {};
+        const ch = channelOf(h);
+        const voice = isVoice(ch);
+        const order = p.order_id || "—";
+        const cust = p.customer?.name || "Customer";
+        const phone = p.phone || p.customer?.phone_e164 || "—";
+        const active = state.liveHandoffId === h.id ? "active-live" : "";
+        let actions = "";
+        if (state.status === "open") {
+          // Call: stay in Ops only — never send the agent to Console
+          const consoleBtn = voice
+            ? ""
+            : `<button class="btn ghost" onclick="openConsole(${h.id})">Open customer ${esc(ch === "sms" ? "SMS" : "WhatsApp")} view</button>`;
+          actions = `
+            <div class="agent-actions">
+              <button class="btn" onclick="${voice ? `joinCall(${h.id})` : `openLiveChat(${h.id})`}">${state.liveHandoffId === h.id ? "Joined ✓" : (voice ? "Join call in Ops" : "Select for reply")}</button>
+              ${consoleBtn}
+              <button class="btn ghost" onclick="showBrief(${h.id})">Full briefing</button>
+            </div>
+            <p class="hint">${state.liveHandoffId === h.id
+              ? (voice ? "Joined in Ops below — reply here; messages speak on the customer Call. You stay on this page." : "Loaded in the reply panel below.")
+              : (voice ? "Click Join call in Ops, then reply from this same Ops desk (no Console)." : "Select this ticket to reply — other open handoffs stay listed and are not auto-loaded.")}</p>`;
+        } else {
+          const consoleBtn = voice
+            ? ""
+            : `<button class="btn ghost" onclick="openConsole(${h.id})">Open customer view</button>`;
+          actions = `<button class="btn ghost" onclick="openLiveChat(${h.id})">${state.liveHandoffId === h.id ? "Selected ✓" : "Select to view"}</button>
+            ${consoleBtn}
+            <button class="btn ghost" onclick="showBrief(${h.id})">Full briefing</button>`;
+        }
+        return `<article class="handoff-card ${voice ? "voice" : "chat"} ${active}" data-id="${h.id}">
+          <div class="handoff-top">
+            <div class="handoff-meta">
+              ${channelPill(ch)}
+              <strong>#${h.id}</strong>
+              <span class="hint">${esc(h.reason)}</span>
+              <span class="hint">${esc(cust)} · ${esc(phone)}</span>
+              <span class="hint">order ${esc(order)}</span>
+            </div>
+          </div>
+          <div class="brief-grid">
+            <div><span class="label">What they want</span><div class="brief-list">${bulletsHtml(wantItems(h))}</div></div>
+            <div><span class="label">Already done</span><div class="brief-list">${bulletsHtml(doneItems(h))}</div></div>
+          </div>
+          ${actions}
+        </article>`;
+      }).join("");
+    }
+
+    function roleClass(role) {
+      if (role === "assistant") return "bot";
+      if (role === "agent") return "agent";
+      if (role === "system") return "system";
+      return "user";
+    }
+    function roleLabel(role) {
+      if (role === "assistant") return "ShopBot";
+      if (role === "agent") return "You (human)";
+      if (role === "system") return "System";
+      return "Customer";
+    }
+
+    function appendLiveBubble(m) {
+      const thread = document.getElementById("liveThread");
+      const hasVoice = !!(m.meta && m.meta.voice_url);
+      // Collapse consecutive live-voice chunks into one bubble so the desk stays readable.
+      if (hasVoice) {
+        const last = thread.lastElementChild;
+        if (last && last.dataset.voiceRole === String(m.role || "")) {
+          const n = Number(last.dataset.voiceCount || "1") + 1;
+          last.dataset.voiceCount = String(n);
+          last.dataset.msgId = String(m.id);
+          const label = last.querySelector(".voice-count");
+          if (label) label.textContent = `Live voice · ${n} clips`;
+          const audio = last.querySelector("audio");
+          if (audio) {
+            audio.src = m.meta.voice_url;
+            audio.preload = "metadata";
+          }
+          thread.scrollTop = thread.scrollHeight;
+          return;
+        }
+      }
+      const div = document.createElement("div");
+      const rc = roleClass(m.role);
+      div.className = `live-bubble ${rc}`;
+      div.dataset.msgId = String(m.id);
+      const txt = esc(m.text || (hasVoice ? "Voice message" : ""));
+      if (hasVoice) {
+        div.dataset.voiceRole = String(m.role || "");
+        div.dataset.voiceCount = "1";
+        div.innerHTML =
+          `<span class="who">${esc(roleLabel(m.role))}</span>` +
+          `<span class="voice-count">Live voice · 1 clip</span> 🔊` +
+          `<div style="margin-top:6px"><audio controls preload="metadata" src="${esc(m.meta.voice_url)}"></audio></div>`;
+      } else {
+        div.innerHTML = `<span class="who">${esc(roleLabel(m.role))}</span>${txt}`;
+      }
+      thread.appendChild(div);
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    function playNextIncomingVoice() {
+      if (state.incomingVoicePlaying || !state.incomingVoiceQueue.length) return;
+      if (state.customerMuted) {
+        state.incomingVoiceQueue = [];
+        return;
+      }
+      const url = state.incomingVoiceQueue.shift();
+      const a = new Audio(url);
+      state.incomingVoiceEl = a;
+      state.incomingVoicePlaying = true;
+      a.onended = () => {
+        state.incomingVoicePlaying = false;
+        state.incomingVoiceEl = null;
+        playNextIncomingVoice();
+      };
+      a.onerror = () => {
+        state.incomingVoicePlaying = false;
+        state.incomingVoiceEl = null;
+        playNextIncomingVoice();
+      };
+      a.play().catch(() => {
+        state.incomingVoicePlaying = false;
+        state.incomingVoiceEl = null;
+        const hint = document.getElementById("liveSendHint");
+        if (hint) hint.textContent = "Autoplay blocked — use ▶ on the latest voice clip.";
+        playNextIncomingVoice();
+      });
+    }
+
+    function preferredAudioMime() {
+      if (!(window.MediaRecorder && MediaRecorder.isTypeSupported)) return "";
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) return "audio/webm;codecs=opus";
+      if (MediaRecorder.isTypeSupported("audio/webm")) return "audio/webm";
+      if (MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) return "audio/ogg;codecs=opus";
+      return "";
+    }
+
+    function audioBaseMime(mime) {
+      const raw = String(mime || "audio/webm");
+      return (raw.split(";", 1)[0].trim().toLowerCase() || "audio/webm");
+    }
+
+    async function syncLiveThread({ reset = false } = {}) {
+      if (!state.liveSessionId) return;
+      const data = await api(
+        `/sessions/${encodeURIComponent(state.liveSessionId)}/messages?shop_id=${encodeURIComponent(state.shopId)}&limit=300`
+      );
+      const msgs = data.messages || [];
+      if (isVoice(state.liveChannel || "")) {
+        state.customerMuted = !!data.customer_muted;
+        setCustomerMuteUi();
+      }
+      if (reset) {
+        state.liveSeen = new Set();
+        document.getElementById("liveThread").innerHTML = "";
+      }
+      for (const m of msgs) {
+        if (m.id == null || state.liveSeen.has(m.id)) continue;
+        state.liveSeen.add(m.id);
+        appendLiveBubble(m);
+        // Only autoplay newly arrived clips (not full history on select).
+        if (!reset && isVoice(state.liveChannel || "") && m.role === "user" && m.meta?.voice_url) {
+          if (state.incomingVoiceQueue.length < 20) state.incomingVoiceQueue.push(m.meta.voice_url);
+        }
+      }
+      if (!reset && isVoice(state.liveChannel || "")) playNextIncomingVoice();
+      const ch = state.liveChannel || "whatsapp";
+      const chLabel = isVoice(ch) ? "Call" : (ch === "sms" ? "SMS" : "WhatsApp");
+      document.getElementById("liveSendHint").textContent = data.ai_muted || data.human_mode
+        ? (isVoice(ch)
+          ? "AI muted — your Ops messages appear on the customer Call and are spoken aloud."
+          : `AI muted — your Ops messages appear in the customer ${chLabel} thread.`)
+        : `Live thread synced with customer ${chLabel}.`;
+    }
+
+    function clearLiveSelection({ quiet = false } = {}) {
+      stopOpsVoice();
+      state.liveHandoffId = null;
+      state.liveSessionId = null;
+      state.liveChannel = null;
+      state.customerMuted = false;
+      state.incomingVoiceQueue = [];
+      state.incomingVoicePlaying = false;
+      if (state.incomingVoiceEl) {
+        try { state.incomingVoiceEl.pause(); } catch (_) {}
+        state.incomingVoiceEl = null;
+      }
+      state.liveSeen = new Set();
+      state.lastVoiceSent = "";
+      state.lastVoiceSentAt = 0;
+      if (state.livePoll) {
+        clearInterval(state.livePoll);
+        state.livePoll = null;
+      }
+      persistOpsSelection(null);
+      document.getElementById("liveDeskTitle").textContent = "Reply to customer";
+      document.getElementById("liveDeskMeta").textContent =
+        "No handoff selected. Click Select for reply on the ticket you want.";
+      const brief = document.getElementById("liveBrief");
+      const compose = document.getElementById("liveCompose");
+      brief.hidden = true;
+      compose.hidden = true;
+      document.getElementById("liveWant").innerHTML = "—";
+      document.getElementById("liveDone").innerHTML = "—";
+      document.getElementById("liveThread").innerHTML =
+        `<p class="hint" style="margin:auto;">Select a handoff above to load that customer’s thread here.</p>`;
+      document.getElementById("liveInput").value = "";
+      document.getElementById("handoffBrief").textContent = "";
+      document.getElementById("btnClearLive").hidden = true;
+      document.getElementById("btnOpenCustomerView").disabled = true;
+      document.getElementById("btnOpenCustomerView").hidden = false;
+      document.getElementById("btnResolveLive").disabled = true;
+      document.getElementById("btnCustomerMute").hidden = true;
+      updateConsoleLink();
+      if (!quiet) renderHandoffCards(window.__handoffs || []);
+    }
+
+    async function openLiveChat(id) {
+      const h = (window.__handoffs || []).find(x => x.id === id);
+      if (!h) return;
+      const p = h.payload || {};
+      const ch = channelOf(h);
+      const phone = p.phone || p.customer?.phone_e164 || "";
+      const sessionId = h.session_id || p.session_id;
+      // Explicit selection only — never jumps to a newer ticket on its own
+      state.liveHandoffId = h.id;
+      state.liveSessionId = sessionId;
+      state.liveChannel = ch;
+      state.customerMuted = !!(h.state && h.state.customer_muted);
+      state.lastVoiceSent = "";
+      state.lastVoiceSentAt = 0;
+      const cust = p.customer?.name || "Customer";
+      const chLabel = isVoice(ch) ? "Call" : (ch === "sms" ? "SMS" : ch);
+      persistOpsSelection({
+        handoffId: h.id,
+        sessionId,
+        channel: ch,
+        phone,
+        shopId: state.shopId,
+      });
+      // So Console opens THIS selected chat (not some other session) and keeps history
+      persistConsoleSession({
+        sessionId,
+        channel: ch,
+        phone,
+        shopId: state.shopId,
+        handoffId: h.id,
+      });
+      // Call handoffs: mark agent joined (AI stays muted) — same Ops desk as WhatsApp/SMS
+      if (isVoice(ch) && state.status === "open") {
+        try {
+          await api(`/ops/handoffs/${h.id}/join?shop_id=${encodeURIComponent(state.shopId)}`, {
+            method: "POST",
+            body: JSON.stringify({ note: "agent joined Call from Ops reply desk" }),
+          });
+        } catch (_) {}
+      }
+      document.getElementById("liveDeskTitle").textContent = `Reply to customer · #${h.id} · ${chLabel}`;
+      document.getElementById("liveDeskMeta").textContent =
+        isVoice(ch)
+          ? `Joined Call ticket #${h.id} · ${cust} · ${phone || "—"} · reply here like WhatsApp`
+          : `Selected ticket #${h.id} · ${cust} · ${phone || "—"} · session ${state.liveSessionId}`;
+      document.getElementById("liveBrief").hidden = false;
+      document.getElementById("liveCompose").hidden = false;
+      document.getElementById("liveWant").innerHTML = bulletsHtml(wantItems(h));
+      document.getElementById("liveDone").innerHTML = bulletsHtml(doneItems(h));
+      document.getElementById("liveInput").value = p.assisted_draft || "";
+      document.getElementById("handoffBrief").textContent = h.summary || p.briefing || "";
+      document.getElementById("btnClearLive").hidden = false;
+      // Call agents stay in Ops — Console peek is WhatsApp/SMS only
+      document.getElementById("btnOpenCustomerView").disabled = isVoice(ch);
+      document.getElementById("btnOpenCustomerView").hidden = isVoice(ch);
+      document.getElementById("btnResolveLive").disabled = false;
+      document.getElementById("btnCustomerMute").hidden = !isVoice(ch);
+      setCustomerMuteUi();
+      await syncLiveThread({ reset: true });
+      renderHandoffCards(window.__handoffs || []);
+      if (state.livePoll) clearInterval(state.livePoll);
+      state.livePoll = setInterval(() => {
+        syncLiveThread({ reset: false }).catch(() => {});
+      }, 2000);
+      document.getElementById("liveDesk").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function sendLiveMessage() {
+      if (!state.liveHandoffId || !state.liveSessionId) {
+        alert("Open a handoff chat first.");
+        return;
+      }
+      const ta = document.getElementById("liveInput");
+      const text = (ta.value || "").trim();
+      if (!text) return;
+      ta.value = "";
+      // Prefer session agent-message so ticket can stay open for back-and-forth
+      await api(`/sessions/${encodeURIComponent(state.liveSessionId)}/agent-message?shop_id=${encodeURIComponent(state.shopId)}`, {
+        method: "POST",
+        body: JSON.stringify({
+          text,
+          handoff_id: state.liveHandoffId,
+          shop_id: state.shopId,
+        }),
+      });
+      await syncLiveThread({ reset: false });
+    }
+
+    function recLangForChannel() {
+      if (!isVoice(state.liveChannel || "")) return "en-US";
+      const t = String(document.getElementById("handoffBrief").textContent || "");
+      // quick hint from briefing language field, fallback to Arabic-friendly STT
+      if (/language\s*=\s*en/i.test(t)) return "en-US";
+      return "ar-EG";
+    }
+
+    async function sendVoiceAsAgent(text) {
+      if (state.humanMuted) return;
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      const norm = clean
+        .toLowerCase()
+        .replace(/[\u064B-\u065F]/g, "")
+        .replace(/[^\u0600-\u06FFa-z0-9\s]/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!norm || norm.length < 2) return;
+      const now = Date.now();
+      if (state.voiceSendBusy) return;
+      // Web Speech can repeat identical final chunks several times in a row.
+      if (norm === state.lastVoiceSent && now - state.lastVoiceSentAt < 3200) return;
+      state.voiceSendBusy = true;
+      try {
+        await api(`/sessions/${encodeURIComponent(state.liveSessionId)}/agent-message?shop_id=${encodeURIComponent(state.shopId)}`, {
+          method: "POST",
+          body: JSON.stringify({
+            text: clean,
+            handoff_id: state.liveHandoffId,
+            shop_id: state.shopId,
+          }),
+        });
+        state.lastVoiceSent = norm;
+        state.lastVoiceSentAt = now;
+        await syncLiveThread({ reset: false });
+      } finally {
+        state.voiceSendBusy = false;
+      }
+    }
+
+    async function flushVoiceBlobQueue() {
+      if (state.liveVoiceSending || !state.liveVoiceBlobQueue.length) return;
+      state.liveVoiceSending = true;
+      try {
+        while (state.liveVoiceBlobQueue.length) {
+          const blob = state.liveVoiceBlobQueue.shift();
+          if (!blob || state.humanMuted || !state.liveSessionId) continue;
+          if (blob.size < 400) continue;
+          const baseMime = audioBaseMime(blob.type);
+          const ext = baseMime.includes("ogg") ? ".ogg" : ".webm";
+          const fd = new FormData();
+          fd.append("session_id", state.liveSessionId);
+          fd.append("shop_id", state.shopId);
+          fd.append("file", new File([blob], `ops-voice-${Date.now()}${ext}`, { type: baseMime }));
+          const up = await fetch("/api/media/upload", {
+            method: "POST",
+            headers: { "X-Shop-Id": state.shopId },
+            body: fd,
+          });
+          if (!up.ok) continue;
+          const media = await up.json();
+          await api(`/sessions/${encodeURIComponent(state.liveSessionId)}/agent-message?shop_id=${encodeURIComponent(state.shopId)}`, {
+            method: "POST",
+            body: JSON.stringify({
+              text: "",
+              handoff_id: state.liveHandoffId,
+              shop_id: state.shopId,
+              voice_url: media.url,
+              voice_mime: media.mime || baseMime,
+            }),
+          });
+        }
+        await syncLiveThread({ reset: false });
+        const hint = document.getElementById("liveSendHint");
+        if (hint && state.liveRecOn) hint.textContent = "Streaming human voice…";
+      } finally {
+        state.liveVoiceSending = false;
+        if (state.liveVoiceBlobQueue.length) flushVoiceBlobQueue().catch(() => {});
+      }
+    }
+
+    function sendVoiceBlobAsAgent(blob) {
+      if (!blob || state.humanMuted) return;
+      state.liveVoiceBlobQueue.push(blob);
+      flushVoiceBlobQueue().catch(() => {});
+    }
+
+    function beginOpsVoiceSegment() {
+      if (!state.liveRecOn || state.liveVoiceStopping || state.humanMuted || !state.liveMediaStream) return;
+      const stream = state.liveMediaStream;
+      const mime = preferredAudioMime();
+      let rec;
+      try {
+        rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      } catch (_) {
+        try { rec = new MediaRecorder(stream); } catch (__) { return; }
+      }
+      const chunks = [];
+      state.liveMediaRecorder = rec;
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size) chunks.push(e.data);
+      };
+      rec.onerror = () => stopOpsVoice();
+      rec.onstop = () => {
+        if (state.liveVoiceTimer) {
+          clearTimeout(state.liveVoiceTimer);
+          state.liveVoiceTimer = null;
+        }
+        if (chunks.length && !state.humanMuted) {
+          const blob = new Blob(chunks, { type: audioBaseMime(rec.mimeType || mime || "audio/webm") });
+          sendVoiceBlobAsAgent(blob);
+        }
+        if (state.liveRecOn && !state.liveVoiceStopping && !state.humanMuted) {
+          beginOpsVoiceSegment();
+        }
+      };
+      try {
+        rec.start();
+      } catch (_) {
+        stopOpsVoice();
+        return;
+      }
+      state.liveVoiceTimer = setTimeout(() => {
+        if (state.liveMediaRecorder === rec && rec.state === "recording") {
+          try { rec.stop(); } catch (_) {}
+        }
+      }, 1200);
+    }
+
+    function stopOpsVoice() {
+      state.liveVoiceStopping = true;
+      state.liveRecOn = false;
+      if (state.liveVoiceTimer) {
+        clearTimeout(state.liveVoiceTimer);
+        state.liveVoiceTimer = null;
+      }
+      if (state.liveMediaRecorder && state.liveMediaRecorder.state !== "inactive") {
+        try { state.liveMediaRecorder.stop(); } catch (_) {}
+      }
+      if (state.liveMediaStream) {
+        try { state.liveMediaStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      }
+      state.liveMediaRecorder = null;
+      state.liveMediaStream = null;
+      state.liveAudioChunks = [];
+      if (state.liveRec) {
+        try { state.liveRec.onresult = null; } catch (_) {}
+        try { state.liveRec.onend = null; } catch (_) {}
+        try { state.liveRec.onerror = null; } catch (_) {}
+        try { state.liveRec.stop(); } catch (_) {}
+      }
+      const b1 = document.getElementById("btnVoiceStart");
+      const b2 = document.getElementById("btnVoiceStop");
+      if (b1) b1.disabled = false;
+      if (b2) b2.disabled = true;
+      state.voiceSendBusy = false;
+      state.liveVoiceBlobQueue = [];
+      state.liveVoiceSending = false;
+      state.liveVoiceStopping = false;
+    }
+
+    function setHumanMuteUi() {
+      const b = document.getElementById("btnHumanMute");
+      if (b) b.textContent = state.humanMuted ? "Unmute human" : "Mute human";
+    }
+
+    function setCustomerMuteUi() {
+      const b = document.getElementById("btnCustomerMute");
+      if (!b) return;
+      b.textContent = state.customerMuted ? "Unmute customer" : "Mute customer";
+    }
+
+    function toggleHumanMute() {
+      state.humanMuted = !state.humanMuted;
+      setHumanMuteUi();
+      const hint = document.getElementById("liveSendHint");
+      if (state.humanMuted) {
+        stopOpsVoice();
+        if (hint) hint.textContent = "Human mic muted.";
+      } else if (hint) {
+        hint.textContent = "Human mic unmuted.";
+      }
+    }
+
+    function startOpsVoice() {
+      if (state.humanMuted) {
+        alert("Human mic is muted. Unmute first.");
+        return;
+      }
+      if (state.customerMuted && isVoice(state.liveChannel || "")) {
+        alert("Customer is muted right now.");
+      }
+      if (!state.liveHandoffId || !state.liveSessionId) {
+        alert("Select a handoff first.");
+        return;
+      }
+      if (state.liveRecOn) return;
+      navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      }).then((stream) => {
+        state.liveMediaStream = stream;
+        state.liveAudioChunks = [];
+        state.liveVoiceStopping = false;
+        state.liveRecOn = true;
+        document.getElementById("btnVoiceStart").disabled = true;
+        document.getElementById("btnVoiceStop").disabled = false;
+        // Complete ~1.2s WebM segments (timeslice fragments are not playable).
+        beginOpsVoiceSegment();
+        const hint = document.getElementById("liveSendHint");
+        if (hint) hint.textContent = "Live human voice on — customer hears you in real audio.";
+      }).catch(() => {
+        alert("Microphone access failed.");
+        stopOpsVoice();
+      });
+    }
+
+    async function load() {
+      try {
+        const q = `shop_id=${encodeURIComponent(state.shopId)}`;
+        const [metrics, versions, returns, handoffs, sms, traces] = await Promise.all([
+          api(`/ops/metrics?${q}`),
+          api(`/ops/versions`),
+          api(`/ops/returns?status=awaiting_return&${q}`),
+          api(`/ops/handoffs?status=${encodeURIComponent(state.status)}&${q}`),
+          api(`/ops/sms?limit=30&${q}`),
+          api(`/ops/traces?limit=40&${q}`),
+        ]);
+        document.getElementById("metrics").innerHTML = Object.entries(metrics)
+          .map(([k,v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
+        document.getElementById("versions").innerHTML =
+          `<p class="hint">Live: <strong>${esc(versions.live)}</strong></p>` +
+          (versions.versions || []).map(v =>
+            `<div class="kv"><div><span>${esc(v.version_id)}</span><span>${esc(v.status)}</span></div></div>`
+          ).join("");
+        const retRows = returns.returns || [];
+        document.getElementById("returnCount").textContent = `(${retRows.length} awaiting)`;
+        document.getElementById("returns").innerHTML = retRows.map(r => {
+          const p = r.payload || {};
+          const money = p.amount != null ? `$${Number(p.amount).toFixed(0)}` : "—";
+          return `<tr>
+            <td>${r.id}</td>
+            <td>${esc(r.order_id)}</td>
+            <td>${esc(money)}</td>
+            <td>${esc(r.status)}</td>
+            <td>${esc(r.reason || "")}</td>
+            <td>
+              <button class="btn" onclick="confirmReturn(${r.id})">Confirm received</button>
+              <button class="btn ghost" onclick="carrierConfirm('${esc(r.order_id)}')">As carrier</button>
+            </td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="6">No open returns</td></tr>`;
+
+        const rows = handoffs.handoffs || [];
+        window.__handoffs = rows;
+        document.getElementById("handoffCount").textContent = `(${rows.length} ${state.status})`;
+        renderNeedsHuman(rows);
+        renderHandoffCards(rows);
+        // Restore selection after Ops↔Console navigation (never auto-pick newest;
+        // never restore a ticket that isn't in the current status list)
+        if (!state.liveHandoffId) {
+          const saved = readOpsSelection();
+          if (saved?.handoffId && rows.some(h => h.id === saved.handoffId)) {
+            await openLiveChat(saved.handoffId);
+          } else if (saved?.handoffId) {
+            persistOpsSelection(null);
+          }
+        }
+        if (state.liveHandoffId) {
+          const selected = rows.find(h => h.id === state.liveHandoffId);
+          if (selected) {
+            // Keep the agent on the ticket they chose — do not switch to a newer handoff
+            document.getElementById("handoffBrief").textContent =
+              selected.summary || (selected.payload || {}).briefing || "";
+            document.getElementById("liveWant").innerHTML = bulletsHtml(wantItems(selected));
+            document.getElementById("liveDone").innerHTML = bulletsHtml(doneItems(selected));
+            document.getElementById("liveBrief").hidden = false;
+            const p = selected.payload || {};
+            persistConsoleSession({
+              sessionId: selected.session_id || p.session_id || state.liveSessionId,
+              channel: channelOf(selected),
+              phone: p.phone || p.customer?.phone_e164 || "",
+              shopId: state.shopId,
+              handoffId: selected.id,
+            });
+            syncLiveThread({ reset: false }).catch(() => {});
+          } else {
+            // Selected ticket left the current list (e.g. resolved) — clear, don't pick another
+            clearLiveSelection({ quiet: true });
+            document.getElementById("handoffBrief").textContent =
+              rows.length
+                ? "Previously selected handoff is no longer in this list. Select another ticket to reply."
+                : "No open handoffs. Resolved tickets are under the Resolved filter.";
+          }
+        } else {
+          // Ensure brief/compose stay hidden when nothing is selected (0 open)
+          document.getElementById("liveBrief").hidden = true;
+          document.getElementById("liveCompose").hidden = true;
+          document.getElementById("handoffBrief").textContent =
+            rows[0]
+              ? "Select a handoff with “Select for reply” to load its briefing and chat."
+              : "No open handoff briefing.";
+          updateConsoleLink();
+        }
+
+        const smsRows = sms.sms || [];
+        document.getElementById("smsCount").textContent = `(${smsRows.length})`;
+        document.getElementById("smsRows").innerHTML = smsRows.map(s => `<tr>
+          <td>${s.id}</td>
+          <td>${esc(s.to_phone)}</td>
+          <td>${esc(s.order_id || "—")}</td>
+          <td>${esc(s.status)}</td>
+          <td>${esc(s.body || "")}</td>
+        </tr>`).join("") || `<tr><td colspan="5">No outbound SMS yet</td></tr>`;
+        document.getElementById("traces").textContent = JSON.stringify(traces.traces || [], null, 2);
+        document.getElementById("liveHint").textContent =
+          `Live · shop ${state.shopId} · updated ${new Date().toLocaleTimeString()}`;
+      } catch (e) {
+        document.getElementById("liveHint").textContent = `Error: ${e.message}`;
+      }
+    }
+
+    function showBrief(id) {
+      const h = (window.__handoffs || []).find(x => x.id === id);
+      const brief = (h && (h.summary || (h.payload || {}).briefing)) || "No briefing.";
+      document.getElementById("handoffBrief").textContent = brief;
+      document.getElementById("handoffBrief").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function consoleUrlFor(h) {
+      const p = h.payload || {};
+      const ch = channelOf(h);
+      const phoneRaw = p.phone || p.customer?.phone_e164 || "";
+      const sid = h.session_id || p.session_id || "";
+      // Preserve selected reply chat when opening Console
+      persistConsoleSession({
+        sessionId: sid,
+        channel: ch,
+        phone: phoneRaw,
+        shopId: state.shopId,
+        handoffId: h.id,
+      });
+      persistOpsSelection({
+        handoffId: h.id,
+        sessionId: sid,
+        channel: ch,
+        phone: phoneRaw,
+        shopId: state.shopId,
+      });
+      const q = new URLSearchParams({
+        resume: "1",
+        keep_history: "1",
+        customer_view: "1",
+        session_id: sid,
+        channel: ch === "call" ? "voice" : ch,
+        shop_id: state.shopId,
+        handoff: String(h.id),
+      });
+      if (phoneRaw) q.set("phone", phoneRaw);
+      return `/?${q.toString()}`;
+    }
+
+    function openConsole(id) {
+      const hid = id || state.liveHandoffId;
+      const h = (window.__handoffs || []).find(x => x.id === hid);
+      if (!h) {
+        alert("Select a handoff first so Console can open that preserved chat.");
+        return;
+      }
+      // Human Call support stays in Ops — never navigate the agent into Console
+      if (isVoice(channelOf(h))) {
+        openLiveChat(h.id);
+        return;
+      }
+      window.open(consoleUrlFor(h), "_blank");
+    }
+
+    /** Join a Call handoff inside Ops only — never opens Console */
+    async function joinCall(id) {
+      await openLiveChat(id);
+    }
+
+    async function resolveOnly(id) {
+      const hid = id || state.liveHandoffId;
+      if (!hid) return;
+      const wasSelected = state.liveHandoffId === hid;
+      await api(`/ops/handoffs/${hid}/resolve?shop_id=${encodeURIComponent(state.shopId)}`, {
+        method: "POST",
+        body: JSON.stringify({ note: "resolved from ops desktop" }),
+      });
+      // Always drop the resolved ticket from the reply desk (don't leave want/done visible)
+      if (wasSelected) clearLiveSelection({ quiet: true });
+      await load();
+      // load() must not resurrect a resolved selection from a stale localStorage id
+      if (wasSelected && state.liveHandoffId === hid) clearLiveSelection({ quiet: true });
+      if (wasSelected && !state.liveHandoffId) {
+        document.getElementById("handoffBrief").textContent =
+          state.status === "open"
+            ? "Ticket resolved. Select another open handoff to reply, or switch the filter to Resolved to review it."
+            : "No handoff selected.";
+      }
+    }
+
+    async function confirmReturn(id) {
+      await api(`/ops/returns/${id}/confirm?shop_id=${encodeURIComponent(state.shopId)}`, {
+        method: "POST",
+        body: JSON.stringify({ note: "confirmed received at shop" }),
+      });
+      await load();
+    }
+    async function carrierConfirm(orderId) {
+      await api(`/shipping/return-received`, {
+        method: "POST",
+        body: JSON.stringify({ order_id: orderId, shop_id: state.shopId }),
+      });
+      await load();
+    }
+
+    window.showBrief = showBrief;
+    window.openLiveChat = openLiveChat;
+    window.joinCall = joinCall;
+    window.openConsole = openConsole;
+    window.resolveOnly = resolveOnly;
+    window.confirmReturn = confirmReturn;
+    window.carrierConfirm = carrierConfirm;
+
+    document.getElementById("btnLiveSend").onclick = sendLiveMessage;
+    document.getElementById("btnVoiceStart").onclick = startOpsVoice;
+    document.getElementById("btnVoiceStop").onclick = stopOpsVoice;
+    document.getElementById("btnHumanMute").onclick = toggleHumanMute;
+    document.getElementById("btnCustomerMute").onclick = async () => {
+      if (!state.liveHandoffId || !isVoice(state.liveChannel || "")) return;
+      const next = !state.customerMuted;
+      await api(`/ops/handoffs/${state.liveHandoffId}/customer-mute?shop_id=${encodeURIComponent(state.shopId)}`, {
+        method: "POST",
+        body: JSON.stringify({
+          muted: next,
+          note: next ? "muted by ops" : "unmuted by ops",
+        }),
+      });
+      state.customerMuted = next;
+      setCustomerMuteUi();
+      if (next) {
+        state.incomingVoiceQueue = [];
+        if (state.incomingVoiceEl) {
+          try { state.incomingVoiceEl.pause(); } catch (_) {}
+          state.incomingVoiceEl = null;
+        }
+        state.incomingVoicePlaying = false;
+      }
+      const hint = document.getElementById("liveSendHint");
+      if (hint) hint.textContent = next ? "Customer mic muted by Ops." : "Customer mic unmuted.";
+      await syncLiveThread({ reset: false });
+    };
+    document.getElementById("liveInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendLiveMessage();
+      }
+    });
+    document.getElementById("btnOpenCustomerView").onclick = () => {
+      if (!state.liveHandoffId) {
+        alert("Select a handoff first.");
+        return;
+      }
+      if (isVoice(state.liveChannel)) {
+        // Stay in Ops — Call replies happen in this desk
+        return;
+      }
+      openConsole(state.liveHandoffId);
+    };
+    document.getElementById("btnResolveLive").onclick = () => resolveOnly(state.liveHandoffId);
+    document.getElementById("btnClearLive").onclick = () => clearLiveSelection();
+    window.clearLiveSelection = clearLiveSelection;
+
+    async function loadSessionList() {
+      const data = await api(`/sessions?shop_id=${encodeURIComponent(state.shopId)}&limit=40`);
+      const sel = document.getElementById("historySession");
+      const rows = data.sessions || [];
+      sel.innerHTML = rows.map(s =>
+        `<option value="${esc(s.session_id)}">${esc(s.session_id)} · ${esc(s.channel)} · ${esc(s.phone_e164 || "—")}${s.ai_muted ? " · AI muted" : ""}</option>`
+      ).join("") || `<option value="">No sessions</option>`;
+    }
+
+    async function loadHistoryView() {
+      const sid = document.getElementById("historySession").value;
+      const box = document.getElementById("historyView");
+      if (!sid) {
+        box.innerHTML = `<p class="hint">No session selected</p>`;
+        return;
+      }
+      const data = await api(`/sessions/${encodeURIComponent(sid)}/messages?shop_id=${encodeURIComponent(state.shopId)}&redact=true&limit=300`);
+      const rows = data.messages || [];
+      box.innerHTML = rows.map(m => {
+        const role = m.role === "assistant" ? "ShopBot" : m.role === "agent" ? "Human" : m.role === "system" ? "System" : "Customer";
+        return `<div class="hist-row"><div class="hist-role">${esc(role)}</div><div>${m.text_html || esc(m.text || "")}</div></div>`;
+      }).join("") || `<p class="hint">Empty thread</p>`;
+    }
+
+    document.getElementById("refresh").onclick = load;
+    document.getElementById("btnHistoryLoad").onclick = loadHistoryView;
+    document.getElementById("shopSelect").onchange = (e) => {
+      state.shopId = e.target.value;
+      load();
+    };
+    document.getElementById("statusSelect").onchange = (e) => {
+      state.status = e.target.value;
+      load();
+    };
+
+    (async () => {
+      setHumanMuteUi();
+      setCustomerMuteUi();
+      await loadShops();
+      await load();
+      await loadSessionList();
+      state.timer = setInterval(async () => {
+        await load();
+        await loadSessionList();
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>
+
+
